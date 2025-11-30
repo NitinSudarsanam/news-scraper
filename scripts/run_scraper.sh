@@ -1,6 +1,6 @@
 #!/bin/bash
-# src/scripts/run_scraper.sh
-# Usage: ./src/scripts/run_scraper.sh machine1
+# /scripts/run_scraper.sh
+# Usage: ./scripts/run_scraper.sh machine1
 
 # Get the machine config name from argument (default to machine1)
 MACHINE_CONFIG=${1:-machine1}
@@ -12,9 +12,9 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/../.." && pwd )"
 # Load machine-specific environment variables
 if [ -f "$SCRIPT_DIR/distributed/${MACHINE_CONFIG}.env" ]; then
     source "$SCRIPT_DIR/distributed/${MACHINE_CONFIG}.env"
-    echo "📋 Loaded config: ${MACHINE_CONFIG}.env"
+    echo "  Loaded config: ${MACHINE_CONFIG}.env"
 else
-    echo "❌ Config file not found: $SCRIPT_DIR/distributed/${MACHINE_CONFIG}.env"
+    echo "  Config file not found: $SCRIPT_DIR/distributed/${MACHINE_CONFIG}.env"
     exit 1
 fi
 
@@ -24,15 +24,15 @@ cd "$PROJECT_ROOT"
 # Activate virtual environment if it exists
 if [ -d "venv" ]; then
     source venv/bin/activate
-    echo "🐍 Virtual environment activated"
+    echo "  Virtual environment activated"
 fi
 
 # Log start
-echo "🚀 Starting scraping batch for ${MACHINE_ID} at $(date)"
-echo "📂 Processing files ${START_FILE} to ${END_FILE}"
+echo "  Starting scraping batch for ${MACHINE_ID} at $(date)"
+echo "  Processing files ${START_FILE} to ${END_FILE}"
 
 # Run the batch scraper with machine-specific settings
-python src/scripts/batch_scraper.py \
+python3 scripts/batch_scraper.py \
     --start ${START_FILE} \
     --end ${END_FILE} \
     --workers ${WORKERS} \
@@ -40,4 +40,4 @@ python src/scripts/batch_scraper.py \
     --output-dir output
 
 # Log completion
-echo "✅ Scraping batch completed for ${MACHINE_ID} at $(date)" >> scraper.log
+echo "  Scraping batch completed for ${MACHINE_ID} at $(date)" >> scraper.log

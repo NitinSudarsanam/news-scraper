@@ -1,4 +1,4 @@
-# src/scripts/batch_scraper.py
+# /scripts/batch_scraper.py
 import subprocess
 import argparse
 from pathlib import Path

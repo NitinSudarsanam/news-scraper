@@ -1,61 +1,32 @@
-# batch_scraper.py
-import subprocess
-import argparse
-from pathlib import Path
+# preprocessing/batch_prepare.py
+"""
+Process all GDELT CSV files in batch
+Filters for US-focused articles and converts to scraper format
+Usage: python -m preprocessing.batch_prepare
+"""
 import os
+from pathlib import Path
+from preprocessing.filter_gdelt import filter_us_articles
 
-def run_batch_scraping(source_dir, output_dir, start_file=0, end_file=None, workers=5):
+def batch_process_all_files(input_dir="articles_datasets_files", output_dir="filtered_sources"):
     """
-    Run scraper on multiple source files
+    Process all CSV files in input_dir and save filtered versions to output_dir
     """
     os.makedirs(output_dir, exist_ok=True)
     
-    source_files = sorted(Path(source_dir).glob('sources_*.csv'))
+    csv_files = sorted(Path(input_dir).glob('articles_data_*.csv'))
+    total_articles = 0
     
-    if end_file is None:
-        end_file = len(source_files)
+    print(f"Found {len(csv_files)} GDELT CSV files to process")
     
-    source_files = source_files[start_file:end_file]
+    for i, csv_file in enumerate(csv_files):
+        output_file = Path(output_dir) / f"sources_{i:03d}.csv"
+        print(f"\n[{i+1}/{len(csv_files)}] Processing {csv_file.name}...")
+        count = filter_us_articles(csv_file, output_file)
+        total_articles += count
     
-    print(f"Starting batch scraping for files {start_file} to {end_file-1}")
-    print(f"{len(source_files)} files to process")
-    
-    for i, source_file in enumerate(source_files):
-        file_num = int(source_file.stem.split('_')[-1])
-        output_file = f"articles_{file_num:03d}.jsonl"
-        
-        print(f"Processing file {i+1}/{len(source_files)}: {source_file.name}")
-        
-        cmd = [
-            'python', 'main.py',
-            '--input', str(source_file),
-            '--output', output_file,
-            '--workers', str(workers)
-        ]
-        
-        try:
-            subprocess.run(cmd, check=True)
-        except subprocess.CalledProcessError as e:
-            print(f"Error processing {source_file.name}: {e}")
-            continue
-    
-    print(f"\nBatch scraping complete!")
+    print(f"\nTotal: {total_articles:,} US-focused articles across {len(csv_files)} files")
+    print(f"    Output saved to: {output_dir}/")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description='Batch scrape multiple source files')
-    parser.add_argument('--source-dir', '-s',
-                       default='filtered_sources',
-                       help='Directory containing source CSV files')
-    parser.add_argument('--output-dir', '-o',
-                       default='output',
-                       help='Output directory for JSONL files')
-    parser.add_argument('--start', type=int, default=0,
-                       help='Start file index')
-    parser.add_argument('--end', type=int, default=None,
-                       help='End file index (exclusive)')
-    parser.add_argument('--workers', '-w', type=int, default=5,
-                       help='Number of concurrent workers per file')
-    
-    args = parser.parse_args()
-    run_batch_scraping(args.source_dir, args.output_dir, 
-                      args.start, args.end, args.workers)
+    batch_process_all_files()
