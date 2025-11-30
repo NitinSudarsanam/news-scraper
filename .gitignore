@@ -1,0 +1,16 @@
+# Filtered source files (can be regenerated)
+filtered_sources/
+
+# Raw GDELT data (too large for git)
+articles_datasets_files/
+
+# Output files
+output/
+*.jsonl
+
+# Environment configs with sensitive paths
+scripts/distributed/*.env
+
+# Logs
+*.log
+scraper.log

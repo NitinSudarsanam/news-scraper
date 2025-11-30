@@ -1,5 +1,7 @@
+import os
+
 OUTPUT_DIR = "./output"
-CSV_INPUT_PATH = "./sources.csv"   # your CSV file path
+CSV_INPUT_PATH = os.getenv("CSV_INPUT", "./sources.csv")  # Allow env override
 USE_JSONL = True  # set to False for a .json file
 
 # Paywall bypass settings

@@ -137,3 +137,24 @@ This tool is for research and educational purposes. Always:
 - Follow website terms of service
 - Use rate limiting to avoid overloading servers
 - Consider the legal implications of bypassing paywalls in your jurisdiction
+
+---
+
+## Directory Structure
+
+- `extractors/` - Article extraction methods (Trafilatura, Newspaper3k, etc.)
+- `pipeline/` - Main scraping pipeline logic
+- `reader/` - CSV file reading utilities
+- `utils/` - Helper functions and monitoring tools
+- `preprocessing/` - GDELT data filtering and preparation
+- `scripts/` - Automation scripts for batch processing and distribution
+- `articles_datasets_files/` - Raw GDELT CSV exports (not in git)
+- `filtered_sources/` - Filtered US-focused articles ready for scraping
+- `output/` - Scraped article JSONL files
+
+## Workflow
+
+1. **Prepare data**: `python -m preprocessing.batch_prepare`
+2. **Run scraper**: `python main.py --input filtered_sources/sources_000.csv`
+3. **Batch scraping**: `python scripts/batch_scraper.py --start 0 --end 25`
+4. **Monitor progress**: `python -m utils.monitoring`
