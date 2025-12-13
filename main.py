@@ -41,8 +41,14 @@ def scrape_single(entry, existing_urls, output_path):
     print(f"Scraping: {source_name} → {url}")
     article_data = extract_article(url)
     if article_data is None:
-        print(f"  ❌ Failed to extract: {url}")
-        return None
+        print(f"  Failed to extract: {url}")
+        failed_path = output_path.replace('.jsonl', '.failed')
+        write_jsonl(failed_path, {
+            "source": source_name,
+            "url": url,
+            "timestamp": time.time()
+        })
+        return {"status": "failed"}
 
     row_to_write = {
         "source": source_name,
@@ -52,7 +58,7 @@ def scrape_single(entry, existing_urls, output_path):
 
     write_jsonl(output_path, row_to_write)
     existing_urls.add(url)
-    print(f"  ✅ Saved: {url}")
+    print(f"  Saved: {url}")
     return row_to_write
 
 def main(csv_input_path, output_file, max_workers=5):
@@ -65,6 +71,8 @@ def main(csv_input_path, output_file, max_workers=5):
     print(f"Processing {len(sources)} articles from {csv_input_path}")
     print(f"Output: {output_path}")
     print(f"Skipping {len(existing_urls)} already scraped URLs")
+    
+    stats = {"success": 0, "failed": 0, "skipped": 0}
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = [
@@ -73,9 +81,20 @@ def main(csv_input_path, output_file, max_workers=5):
         ]
         for future in as_completed(futures):
             try:
-                future.result()
+                result = future.result()
+                if result:
+                    stats[result["status"]] += 1
             except Exception as e:
                 print(f"Thread error: {e}")
+                stats["failed"] += 1
+                
+    print(f"\n{'='*50}")
+    print(f"summary for {output_file}")
+    print(f"{'='*50}")
+    print(f"Success:  {stats['success']:,}")
+    print(f"Failed:   {stats['failed']:,}")
+    print(f"Skipped:  {stats['skipped']:,}")
+    print(f"Success rate: {stats['success']/(stats['success']+stats['failed'])*100:.1f}%")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Scrape news articles from CSV')

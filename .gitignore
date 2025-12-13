@@ -9,7 +9,7 @@ output/
 *.jsonl
 
 # Environment configs with sensitive paths
-scripts/distributed/*.env
+# scripts/distributed/*.env
 
 # Logs
 *.log
