@@ -3,13 +3,13 @@
 Guide for scraping immigration articles from GDELT data.
 
 ## Quick Start
-
 ```bash
 # 1. Setup
 cd ~/Projects/news-scraper
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+pip install pandas
 
 # 2. Filter GDELT data for US articles
 python -m preprocessing.batch_prepare
@@ -25,7 +25,6 @@ python main.py --input filtered_sources/sources_000.csv --output articles_000.js
 ---
 
 ## Workflow
-
 ```
 GDELT CSVs → Filter US articles → Scrape → JSONL output
 (raw data)    (preprocessing)      (main)   (structured)
@@ -40,20 +39,12 @@ GDELT CSVs → Filter US articles → Scrape → JSONL output
 
 ## Step 1: Prepare Data
 
-Place GDELT CSV exports in `articles_datasets_files/`:
-```bash
-ls articles_datasets_files/
-# Should show: articles_data_000000000000.csv, articles_data_000000000001.csv, etc.
-```
-
-Run filtering:
+Place GDELT CSV exports in `articles_datasets_files/` and run filtering:
 ```bash
 python -m preprocessing.batch_prepare
 ```
 
-This filters for US-focused articles (`#US#` in LocationsWithOffsets) and converts to scraper format.
-
-Output: `filtered_sources/sources_XXX.csv` files
+This filters for US-focused articles (`#US#` in LocationsWithOffsets) and creates `filtered_sources/sources_XXX.csv` files.
 
 ---
 
@@ -67,90 +58,128 @@ python main.py \
   --workers 10
 ```
 
-Parameters:
-- `--input` - CSV file to scrape
-- `--output` - Output filename (saved to `output/`)
-- `--workers` - Concurrent threads (recommended: 5-15)
-
 ### Batch Processing
 ```bash
-# Process files 0-5
 python scripts/batch_scraper.py --start 0 --end 5 --workers 10
 ```
 
-Parameters:
-- `--start` - First file index (inclusive)
-- `--end` - Last file index (exclusive)
-- `--workers` - Threads per file
-
 ---
 
-## Distributed Scraping
+## Distributed Scraping on Lab Machines
 
-Split work across multiple lab machines for faster processing.
+Lab machines share home directories via NFS, so setup only needs to be done once.
 
-### Setup Each Machine
-
+### One-Time Setup
 ```bash
-# 1. SSH to machine
-ssh username@lab-machine-1
-
-# 2. Navigate and activate
+# On any lab machine
 cd ~/Projects/news-scraper
+python3 -m venv venv
 source venv/bin/activate
+pip install -r requirements.txt
+pip install pandas
 
-# 3. Sync filtered_sources/ directory (first time only)
-# Option A: From Box/shared storage
-cp -r /path/to/box/shared/filtered_sources/ ./
+# Make script executable
+chmod +x scripts/run_scraper.sh
 
-# Option B: From another machine via rsync
-rsync -avz username@main-machine:~/Projects/news-scraper/filtered_sources/ ./filtered_sources/
+# Run preprocessing (only needed once)
+python -m preprocessing.batch_prepare
+```
+
+### Configure Machine Ranges
+
+Edit `.env` files for each machine in `scripts/distributed/`:
+
+**scripts/distributed/childrenite.env:**
+```bash
+MACHINE_ID="childrenite"
+START_FILE=0
+END_FILE=10
+WORKERS=10
+```
+
+**scripts/distributed/chocapic.env:**
+```bash
+MACHINE_ID="chocapic"
+START_FILE=10
+END_FILE=20
+WORKERS=10
 ```
 
 ### Run on Each Machine
 
-Configure file ranges in `scripts/distributed/machineX.env`:
+**On childrenite:**
 ```bash
-# scripts/distributed/machine1.env
-MACHINE_ID="lab-machine-1"
-START_FILE=0
-END_FILE=25
-WORKERS=10
+ssh username@childrenite
+cd ~/Projects/news-scraper
+screen -S scraper
+./scripts/run_scraper.sh childrenite
+# Press Ctrl+A then D to detach
+exit
 ```
 
-Run scraper:
+**On chocapic:**
 ```bash
-# Machine 1
-./scripts/run_scraper.sh machine1
+ssh username@chocapic
+cd ~/Projects/news-scraper
+screen -S scraper
+./scripts/run_scraper.sh chocapic
+# Press Ctrl+A then D to detach
+exit
+```
 
-# Machine 2
-./scripts/run_scraper.sh machine2
+### Check Progress
 
-# etc.
+Since machines share NFS, check progress from any machine:
+```bash
+ssh username@childrenite
+cd ~/Projects/news-scraper
+source venv/bin/activate
+python -m utils.monitoring
+```
+
+Or reattach to see live scraping:
+```bash
+screen -r scraper
+# Press Ctrl+A then D to detach again
 ```
 
 ### Collect Results
 
+No need to sync between machines - all output is already in the shared `output/` directory.
+
+---
+
+## Screen Commands
 ```bash
-# On main machine, collect from others
-rsync -avz username@machine-2:~/Projects/news-scraper/output/ ./output/
-rsync -avz username@machine-3:~/Projects/news-scraper/output/ ./output/
-rsync -avz username@machine-4:~/Projects/news-scraper/output/ ./output/
+# Create new screen session
+screen -S scraper
+
+# Detach from screen (keeps running)
+# Press: Ctrl+A then D
+
+# List screen sessions
+screen -ls
+
+# Reattach to session
+screen -r scraper
+
+# Kill session (stop scraper)
+screen -r scraper
+# Press Ctrl+C, then type: exit
 ```
 
 ---
 
 ## Monitoring
-
 ```bash
 # Check progress
 python -m utils.monitoring
 
-# Real-time monitoring (updates every 10 seconds)
+# Watch real-time (updates every 10 seconds)
 watch -n 10 'python -m utils.monitoring'
 
-# Count articles in one file
-wc -l output/articles_000.jsonl
+# Count articles
+wc -l output/articles_*.jsonl
 
 # View one article
 head -n 1 output/articles_000.jsonl | python -m json.tool
@@ -159,9 +188,6 @@ head -n 1 output/articles_000.jsonl | python -m json.tool
 ---
 
 ## Output Format
-
-Each line in JSONL files is one article:
-
 ```json
 {
   "source": "huffpost.com",
@@ -182,12 +208,10 @@ Each line in JSONL files is one article:
 ```bash
 source venv/bin/activate
 pip install pandas
-pip install -r requirements.txt
 ```
 
-### Python 2.7 syntax errors
+### Python 2.7 errors
 ```bash
-# Always use Python 3
 python3 -m venv venv
 source venv/bin/activate
 ```
@@ -195,69 +219,37 @@ source venv/bin/activate
 ### Rate limiting
 Edit `config.py`:
 ```python
-RATE_LIMIT_DELAY = 3  # Increase delay
-```
-Reduce workers:
-```bash
-python main.py --input ... --output ... --workers 5
+RATE_LIMIT_DELAY = 3
 ```
 
 ### Resume after interruption
-Re-run same command - scraper skips already-scraped URLs automatically.
+Just re-run - scraper skips already-scraped URLs.
 
-### Extraction failures
-Some sites (Bloomberg, WSJ) have strong anti-scraping. Expected behavior:
-- Scraper tries multiple methods (Trafilatura, Google Cache, archive.is)
-- Skips if all fail
-- Errors like "Document is empty" are non-fatal
-
----
-
-
-## Common Commands
-
+### Check if scraper is running
 ```bash
-# Activate environment
-source venv/bin/activate
-
-# Filter GDELT data
-python -m preprocessing.batch_prepare
-
-# Test scraper
-head -n 21 filtered_sources/sources_000.csv > test.csv
-python main.py --input test.csv --output test.jsonl --workers 2
-
-# Scrape single file
-python main.py --input filtered_sources/sources_000.csv --output articles_000.jsonl --workers 10
-
-# Batch scrape multiple files
-python scripts/batch_scraper.py --start 0 --end 5 --workers 10
-
-# Monitor progress
-python -m utils.monitoring
-
-# Count results
-wc -l output/*.jsonl
+ps aux | grep batch_scraper
+screen -ls
 ```
 
 ---
 
 ## File Organization
-
 ```
 news-scraper/
-├── config.py                  # Configuration settings
-├── main.py                    # Main scraper script
-├── requirements.txt           # Python dependencies
-├── preprocessing/             # GDELT filtering scripts
+├── config.py
+├── main.py
+├── requirements.txt
+├── preprocessing/
 │   ├── filter_gdelt.py
 │   └── batch_prepare.py
-├── scripts/                   # Automation scripts
+├── scripts/
 │   ├── batch_scraper.py
 │   ├── run_scraper.sh
-│   └── distributed/           # Machine configs
-├── extractors/                # Article extraction methods
-├── articles_datasets_files/   # Raw GDELT CSVs (input)
-├── filtered_sources/          # Filtered CSVs (intermediate)
-└── output/                    # Scraped JSONL files (output)
+│   └── distributed/
+│       ├── childrenite.env
+│       └── chocapic.env
+├── extractors/
+├── articles_datasets_files/
+├── filtered_sources/
+└── output/
 ```
