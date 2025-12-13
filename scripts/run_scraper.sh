@@ -1,5 +1,5 @@
 #!/bin/bash
-# /scripts/run_scraper.sh
+# scripts/run_scraper.sh
 # Usage: ./scripts/run_scraper.sh machine1
 
 # Get the machine config name from argument (default to machine1)
@@ -7,7 +7,7 @@ MACHINE_CONFIG=${1:-machine1}
 
 # Get the directory where this script is located
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-PROJECT_ROOT="$( cd "$SCRIPT_DIR/../.." && pwd )"
+PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 
 # Load machine-specific environment variables
 if [ -f "$SCRIPT_DIR/distributed/${MACHINE_CONFIG}.env" ]; then
@@ -32,7 +32,7 @@ echo "  Starting scraping batch for ${MACHINE_ID} at $(date)"
 echo "  Processing files ${START_FILE} to ${END_FILE}"
 
 # Run the batch scraper with machine-specific settings
-python3 scripts/batch_scraper.py \
+python scripts/batch_scraper.py \
     --start ${START_FILE} \
     --end ${END_FILE} \
     --workers ${WORKERS} \
