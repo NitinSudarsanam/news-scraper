@@ -34,7 +34,7 @@ def scrape_single(entry, existing_urls, output_path):
 
     if url in existing_urls:
         print(f"Skipping (already scraped): {url}")
-        return None
+        return {"status": "skipped"}
 
     time.sleep(RATE_LIMIT_DELAY)
 
@@ -59,7 +59,7 @@ def scrape_single(entry, existing_urls, output_path):
     write_jsonl(output_path, row_to_write)
     existing_urls.add(url)
     print(f"  Saved: {url}")
-    return row_to_write
+    return {"status": "success"}
 
 def main(csv_input_path, output_file, max_workers=5):
     os.makedirs(OUTPUT_DIR, exist_ok=True)
