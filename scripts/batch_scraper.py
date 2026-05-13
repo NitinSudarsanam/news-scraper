@@ -10,7 +10,7 @@ def run_batch_scraping(source_dir, output_dir, start_file=0, end_file=None, work
     Run scraper on multiple source files
     """
     # Get the project root directory (2 levels up from this script)
-    project_root = Path(__file__).parent.parent.parent
+    project_root = Path(__file__).parent.parent
     os.chdir(project_root)
     
     os.makedirs(output_dir, exist_ok=True)
